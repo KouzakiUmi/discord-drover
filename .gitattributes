@@ -4,3 +4,5 @@
 *.dfm text eol=crlf
 *.inc text eol=crlf
 *.ini text eol=crlf
+voice-udp/*.cjs text eol=lf
+*.cmd text eol=crlf

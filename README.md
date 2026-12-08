@@ -8,7 +8,7 @@ The program works locally at the specific process level (without drivers) and do
 
 ## Installation
 
-The latest version of the program can be downloaded from the [latest release page](https://github.com/hdrover/discord-drover/releases/latest).
+Download the base Windows installer from the [upstream releases](https://github.com/hdrover/discord-drover/releases/latest). For voice UDP forwarding, also download or clone this fork and follow the [voice UDP setup](#optional-voice-udp-proxy-on-windows).
 
 ### Automatic Installation
 
@@ -33,6 +33,30 @@ proxy = http://127.0.0.1:1080
 - **proxy**: Defines the main proxy server to use for Discord (HTTP or SOCKS5). If left empty, no proxy will be used, but UDP manipulation will still occur to bypass voice chat restrictions (same as Direct mode in the installer).
 
 ## Features
+
+### Optional voice UDP proxy on Windows
+
+The `voice-udp` extension forwards Discord voice and outgoing stream media through an unauthenticated local IPv4 SOCKS5 relay. It reads `udp_proxy` from the active app's `drover.ini`. The existing `proxy` setting controls TCP. Discord handles media encryption and IP discovery as usual. During a reconnect, each native UDP port has its own SOCKS5 association so replies reach the socket that sent the packet.
+
+Use Node.js to install the extension into a versioned Discord directory that already contains Drover. The final argument is the local SOCKS5 port and defaults to 7890.
+
+```powershell
+node voice-udp/setup.cjs install "$env:LOCALAPPDATA/Discord/app-1.0.9271" 7890
+```
+
+The installer adds `udp_proxy = socks5://127.0.0.1:7890`, places the relay next to the voice module, and appends its entry point. Discord loads it on its next full launch. With Node.js installed, double-click [启动 Discord.cmd](./启动%20Discord.cmd) to check the selected Discord Stable version, restore the relay if a module update replaced it, and open Discord. Use [仅检查并修复.cmd](./仅检查并修复.cmd) to check and repair the extension without launching Discord. If Discord is already running, fully quit and reopen it to load the extension. Both commands expect the base Drover DLL and the official Discord voice module to be installed. They keep an existing `drover.ini` and use `voice-udp/drover.example.ini` as a fallback if that file is missing.
+
+For a Mihomo profile whose catch-all group selects DIRECT, place `AND,((NETWORK,udp),(PROCESS-NAME,Discord.exe)),社交社区` before broader matching rules and select a UDP-capable node in that group. This example uses the standard Windows Discord executable and a group named 社交社区.
+
+To remove the extension, run the following command and relaunch Discord when convenient.
+
+```powershell
+node voice-udp/setup.cjs remove "$env:LOCALAPPDATA/Discord/app-1.0.9271"
+```
+
+Run `node voice-udp/test.cjs --long` with a local Mihomo instance on port 7890 that routes localhost directly. The test sends synthetic packets between local sockets, including a 32-second idle interval and a server change. Set `DROVER_TEST_PORT` to use another local port.
+
+### Base DLL features
 
 - Forces Discord to use a specified proxy for TCP connections.
 - Slight interference with UDP traffic for bypassing voice chat restrictions. In Direct mode, no proxy is used, only UDP manipulation is performed.

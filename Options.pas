@@ -120,16 +120,16 @@ end;
 
 function SaveOptions(filename: string; opt: TDroverOptions): boolean;
 var
-  f: TextFile;
+  f: TIniFile;
 begin
   try
-    AssignFile(f, filename);
+    f := TIniFile.Create(filename);
     try
-      Rewrite(f);
-      WriteLn(f, '[drover]');
-      WriteLn(f, Trim('proxy = ' + opt.proxy));
+      // The voice extension manages udp_proxy independently.
+      f.WriteString('drover', 'proxy', opt.proxy);
+      f.UpdateFile;
     finally
-      CloseFile(f);
+      f.Free;
     end;
     result := true;
   except
